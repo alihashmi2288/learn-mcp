@@ -63,12 +63,11 @@ export function renderLoginPage(queryString: string): string {
         errEl.textContent = data.message || "Authentication failed (" + res.status + ")";
         return;
       }
-      // Resume OAuth authorization flow
-      const params = new URLSearchParams(query);
-      if (params.has("client_id")) {
-        window.location.href = "/api/auth/oauth2/authorize?" + params.toString();
+      // Resume OAuth authorization flow preserving exact signed query string
+      if (window.location.search.includes("client_id=")) {
+        window.location.href = "/api/auth/oauth2/authorize" + window.location.search;
       } else {
-        window.location.href = "/consent" + (query ? "?" + query : "");
+        window.location.href = "/consent" + window.location.search;
       }
     }
     document.getElementById("authForm").addEventListener("submit", (e) => { e.preventDefault(); submitAuth("signin"); });
@@ -121,7 +120,7 @@ export function renderConsentPage(queryString: string): string {
       if (nextUrl) {
         window.location.href = nextUrl;
       } else {
-        errEl.textContent = data.message || data.error_description || "Consent request failed (" + res.status + ")";
+        errEl.textContent = data.message || data.error_description || data.error || ("Consent request failed (" + res.status + "): " + JSON.stringify(data));
       }
     }
     document.getElementById("allowBtn").addEventListener("click", () => decide(true));
