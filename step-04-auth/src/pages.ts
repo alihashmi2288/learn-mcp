@@ -109,17 +109,19 @@ export function renderConsentPage(queryString: string): string {
     const errEl = document.getElementById("err");
     async function decide(accept) {
       errEl.textContent = "";
+      const oauthQuery = window.location.search.slice(1);
       const res = await fetch("/api/auth/oauth2/consent", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         credentials: "include",
-        body: JSON.stringify({ accept })
+        body: JSON.stringify({ accept, oauth_query: oauthQuery })
       });
       const data = await res.json().catch(() => ({}));
-      if (data.redirectURI) {
-        window.location.href = data.redirectURI;
-      } else if (!res.ok) {
-        errEl.textContent = data.message || "Consent request failed";
+      const nextUrl = data.url || data.redirectURI;
+      if (nextUrl) {
+        window.location.href = nextUrl;
+      } else {
+        errEl.textContent = data.message || data.error_description || "Consent request failed (" + res.status + ")";
       }
     }
     document.getElementById("allowBtn").addEventListener("click", () => decide(true));
