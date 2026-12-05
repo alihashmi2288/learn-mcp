@@ -402,35 +402,108 @@ function withCors(response: Response): Response {
   });
 }
 
+async function sha256Base64Url(value: string): Promise<string> {
+  const bytes = new TextEncoder().encode(value);
+  const digest = await crypto.subtle.digest("SHA-256", bytes);
+  const arr = new Uint8Array(digest);
+  let binary = "";
+  for (const byte of arr) {
+    binary += String.fromCharCode(byte);
+  }
+  return btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/g, "");
+}
+
+function unauthorizedChallenge(origin: string, message: string): Response {
+  return withCors(
+    Response.json(
+      { jsonrpc: "2.0", error: { code: -32000, message }, id: null },
+      {
+        status: 401,
+        headers: {
+          "WWW-Authenticate": `Bearer resource_metadata="${origin}/.well-known/oauth-protected-resource"`,
+          "Access-Control-Expose-Headers": "WWW-Authenticate",
+        },
+      }
+    )
+  );
+}
+
 async function handleProtectedMcp(
   request: Request,
   env: Env,
   ctx: ExecutionContext,
-  auth: AppAuth
+  auth: AppAuth,
+  origin: string
 ): Promise<Response> {
-  const protectedHandler = requireMcpAuth(auth, async (authedReq, claims) => {
-    const userId = typeof claims.sub === "string" ? claims.sub : "";
-    if (!userId) {
-      return Response.json({ error: "Token missing subject (sub)" }, { status: 401 });
-    }
-    const claimedOrgId =
-      typeof claims.org_id === "string" ? claims.org_id : undefined;
+  const authHeader = request.headers.get("authorization") ?? "";
+  const match = /^Bearer\s+(.+)$/i.exec(authHeader);
+  if (!match) {
+    return unauthorizedChallenge(origin, "missing authorization header");
+  }
+  const token = match[1].trim();
 
-    const tenant = await resolveTenantContext(env.AUTH_DB, userId, claimedOrgId);
-    if (!tenant) {
-      return Response.json(
+  // If the client sent a JWT, verify via Better Auth's requireMcpAuth (issuer + audience + JWKS)
+  if (token.split(".").length === 3) {
+    const protectedHandler = requireMcpAuth(
+      auth,
+      async (authedReq, claims) => {
+        const userId = typeof claims.sub === "string" ? claims.sub : "";
+        if (!userId) {
+          return unauthorizedChallenge(origin, "token missing subject");
+        }
+        const claimedOrgId =
+          typeof claims.org_id === "string" ? claims.org_id : undefined;
+
+        const tenant = await resolveTenantContext(env.AUTH_DB, userId, claimedOrgId);
+        if (!tenant) {
+          return withCors(
+            Response.json(
+              { error: "Forbidden: user is not a member of any active company" },
+              { status: 403 }
+            )
+          );
+        }
+
+        const mcpHandler = createMcpHandler(() => buildServer(env, tenant), {
+          route: "/mcp",
+        });
+        return mcpHandler(authedReq, env, ctx);
+      },
+      { resource: `${origin}/mcp` }
+    );
+
+    return withCors(await protectedHandler(request));
+  }
+
+  // Otherwise verify Better Auth's opaque oauthAccessToken (stored as SHA-256 base64url in D1)
+  const hashed = await sha256Base64Url(token);
+  const tokenRow = await env.AUTH_DB.prepare(
+    `SELECT userId, expiresAt, revoked FROM oauthAccessToken WHERE (token = ? OR token = ?) LIMIT 1`
+  )
+    .bind(hashed, token)
+    .first<{ userId: string | null; expiresAt: string; revoked: string | null }>();
+
+  if (!tokenRow || !tokenRow.userId || tokenRow.revoked) {
+    return unauthorizedChallenge(origin, "invalid or revoked access token");
+  }
+  if (new Date(tokenRow.expiresAt).getTime() <= Date.now()) {
+    return unauthorizedChallenge(origin, "access token expired");
+  }
+
+  const tenant = await resolveTenantContext(env.AUTH_DB, tokenRow.userId);
+  if (!tenant) {
+    return withCors(
+      Response.json(
         { error: "Forbidden: user is not a member of any active company" },
         { status: 403 }
-      );
-    }
+      )
+    );
+  }
 
-    const mcpHandler = createMcpHandler(() => buildServer(env, tenant), {
-      route: "/mcp",
-    });
-    return mcpHandler(authedReq, env, ctx);
+  const mcpHandler = createMcpHandler(() => buildServer(env, tenant), {
+    route: "/mcp",
   });
-
-  return protectedHandler(request);
+  return withCors(await mcpHandler(request, env, ctx));
 }
 
 export default {
@@ -479,7 +552,7 @@ export default {
     }
 
     if (url.pathname === "/mcp") {
-      return handleProtectedMcp(request, env, ctx, auth);
+      return handleProtectedMcp(request, env, ctx, auth, origin);
     }
 
     if (url.pathname === "/") {
