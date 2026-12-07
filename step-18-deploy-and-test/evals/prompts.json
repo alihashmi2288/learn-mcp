@@ -1,0 +1,272 @@
+[
+  {
+    "id": "E01",
+    "category": "orders",
+    "prompt": "Show me our recent orders in a table.",
+    "expected_tool": "list_orders",
+    "expected_args_keys": [],
+    "expected_widget": "ui://stockroom/orders-table.html",
+    "read_only": true
+  },
+  {
+    "id": "E02",
+    "category": "orders",
+    "prompt": "List all delivered orders from Karachi Foods.",
+    "expected_tool": "list_orders",
+    "expected_args_keys": ["status"],
+    "expected_widget": "ui://stockroom/orders-table.html",
+    "read_only": true
+  },
+  {
+    "id": "E03",
+    "category": "orders",
+    "prompt": "Filter our orders to only pending ones placed after 2026-06-01.",
+    "expected_tool": "list_orders",
+    "expected_args_keys": ["status", "from_date"],
+    "expected_widget": "ui://stockroom/orders-table.html",
+    "read_only": true
+  },
+  {
+    "id": "E04",
+    "category": "analytics",
+    "prompt": "How did our monthly sales revenue look this year? Chart it.",
+    "expected_tool": "get_sales_summary",
+    "expected_args_keys": [],
+    "expected_widget": "ui://stockroom/sales-chart.html",
+    "read_only": true
+  },
+  {
+    "id": "E05",
+    "category": "analytics",
+    "prompt": "Give me a sales summary grouped by product category.",
+    "expected_tool": "get_sales_summary",
+    "expected_args_keys": ["group_by"],
+    "expected_widget": "ui://stockroom/sales-chart.html",
+    "read_only": true
+  },
+  {
+    "id": "E06",
+    "category": "analytics",
+    "prompt": "Which products brought in the highest revenue?",
+    "expected_tool": "answer_business_question",
+    "expected_args_keys": ["question"],
+    "expected_widget": null,
+    "read_only": true
+  },
+  {
+    "id": "E07",
+    "category": "analytics",
+    "prompt": "What is our average order value across all non-cancelled orders?",
+    "expected_tool": "answer_business_question",
+    "expected_args_keys": ["question"],
+    "expected_widget": null,
+    "read_only": true
+  },
+  {
+    "id": "E08",
+    "category": "analytics",
+    "prompt": "Compare our normalized 3NF schema against the flat staging table for customer city anomalies.",
+    "expected_tool": "compare_designs",
+    "expected_args_keys": ["comparison"],
+    "expected_widget": null,
+    "read_only": true
+  },
+  {
+    "id": "E09",
+    "category": "schema",
+    "prompt": "Show me the tables and columns in the Stockroom database.",
+    "expected_tool": "describe_schema",
+    "expected_args_keys": [],
+    "expected_widget": null,
+    "read_only": true
+  },
+  {
+    "id": "E10",
+    "category": "orders_write",
+    "prompt": "Open the interactive form so I can create a new order visually.",
+    "expected_tool": "open_order_form",
+    "expected_args_keys": [],
+    "expected_widget": "ui://stockroom/order-form.html",
+    "read_only": true
+  },
+  {
+    "id": "E11",
+    "category": "orders_write",
+    "prompt": "Create an order for customer cust-1 with 10 units of prod-1.",
+    "expected_tool": "create_order",
+    "expected_args_keys": ["customer_id", "items"],
+    "expected_widget": null,
+    "read_only": false
+  },
+  {
+    "id": "E12",
+    "category": "drafts",
+    "prompt": "Add 5 units of Basmati Rice (prod-2) to my draft order.",
+    "expected_tool": "add_to_draft",
+    "expected_args_keys": ["product_id", "quantity"],
+    "expected_widget": null,
+    "read_only": false
+  },
+  {
+    "id": "E13",
+    "category": "drafts",
+    "prompt": "What items are currently in my draft order?",
+    "expected_tool": "view_draft",
+    "expected_args_keys": [],
+    "expected_widget": null,
+    "read_only": true
+  },
+  {
+    "id": "E14",
+    "category": "drafts",
+    "prompt": "Submit my current draft order for customer cust-2.",
+    "expected_tool": "submit_draft",
+    "expected_args_keys": ["customer_id"],
+    "expected_widget": null,
+    "read_only": false
+  },
+  {
+    "id": "E15",
+    "category": "drafts",
+    "prompt": "Clear everything out of my draft order.",
+    "expected_tool": "clear_draft",
+    "expected_args_keys": [],
+    "expected_widget": null,
+    "read_only": false
+  },
+  {
+    "id": "E16",
+    "category": "imports",
+    "prompt": "Bulk import these CSV order rows into our store.",
+    "expected_tool": "bulk_import_orders",
+    "expected_args_keys": ["csv"],
+    "expected_widget": null,
+    "read_only": false
+  },
+  {
+    "id": "E17",
+    "category": "imports",
+    "prompt": "Check the status of bulk import job imp-123.",
+    "expected_tool": "get_import_status",
+    "expected_args_keys": ["import_id"],
+    "expected_widget": null,
+    "read_only": true
+  },
+  {
+    "id": "E18",
+    "category": "reports",
+    "prompt": "Start the multi-step sales report workflow for 2026.",
+    "expected_tool": "start_sales_report",
+    "expected_args_keys": ["year"],
+    "expected_widget": null,
+    "read_only": false
+  },
+  {
+    "id": "E19",
+    "category": "reports",
+    "prompt": "Check the progress of sales report run rep-2026.",
+    "expected_tool": "get_report_status",
+    "expected_args_keys": ["run_id"],
+    "expected_widget": null,
+    "read_only": true
+  },
+  {
+    "id": "E20",
+    "category": "reports",
+    "prompt": "Approve the pending sales report run rep-2026.",
+    "expected_tool": "approve_report",
+    "expected_args_keys": ["run_id"],
+    "expected_widget": null,
+    "read_only": false
+  },
+  {
+    "id": "E21",
+    "category": "tasks",
+    "prompt": "Generate an 18-month sales report as a background task and show me the live progress widget.",
+    "expected_tool": "generate_sales_report",
+    "expected_args_keys": ["year", "months"],
+    "expected_widget": "ui://stockroom/task-status.html",
+    "read_only": false
+  },
+  {
+    "id": "E22",
+    "category": "knowledge",
+    "prompt": "What is our refund and return policy for bulk grocery orders?",
+    "expected_tool": "search_sales_policy",
+    "expected_args_keys": ["query"],
+    "expected_widget": null,
+    "read_only": true
+  },
+  {
+    "id": "E23",
+    "category": "knowledge",
+    "prompt": "Find products related to cooking oil or pantry staples.",
+    "expected_tool": "find_products",
+    "expected_args_keys": ["query"],
+    "expected_widget": null,
+    "read_only": true
+  },
+  {
+    "id": "E24",
+    "category": "knowledge",
+    "prompt": "Add a new company policy document about Ramadan delivery cutoffs.",
+    "expected_tool": "add_policy_document",
+    "expected_args_keys": ["title", "content"],
+    "expected_widget": null,
+    "read_only": false
+  },
+  {
+    "id": "E25",
+    "category": "admin",
+    "prompt": "Which companies am I currently a member of?",
+    "expected_tool": "list_my_companies",
+    "expected_args_keys": [],
+    "expected_widget": null,
+    "read_only": true
+  },
+  {
+    "id": "E26",
+    "category": "admin",
+    "prompt": "Show our company currency, tax rate, and approval threshold settings.",
+    "expected_tool": "get_company_settings",
+    "expected_args_keys": [],
+    "expected_widget": null,
+    "read_only": true
+  },
+  {
+    "id": "E27",
+    "category": "admin",
+    "prompt": "Update our company tax rate to 17 percent.",
+    "expected_tool": "update_company_settings",
+    "expected_args_keys": ["tax_rate"],
+    "expected_widget": null,
+    "read_only": false
+  },
+  {
+    "id": "E28",
+    "category": "admin",
+    "prompt": "Invite sara@karachifoods.pk to join our company as a member.",
+    "expected_tool": "invite_member",
+    "expected_args_keys": ["email"],
+    "expected_widget": null,
+    "read_only": false
+  },
+  {
+    "id": "E29",
+    "category": "events",
+    "prompt": "Subscribe to order.created and order.high_value notifications.",
+    "expected_tool": "subscribe_events",
+    "expected_args_keys": ["event_types"],
+    "expected_widget": null,
+    "read_only": false
+  },
+  {
+    "id": "E30",
+    "category": "events",
+    "prompt": "What business events happened recently in our store?",
+    "expected_tool": "list_recent_events",
+    "expected_args_keys": [],
+    "expected_widget": null,
+    "read_only": true
+  }
+]
