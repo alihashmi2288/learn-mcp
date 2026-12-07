@@ -1,0 +1,76 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "learn-mcp-step-12",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-07",
+  "alias": {
+    "zod/v4": "./node_modules/zod/index.js"
+  },
+  "ai": {
+    "binding": "AI"
+  },
+  "d1_databases": [
+    {
+      "binding": "AUTH_DB",
+      "database_name": "learn-mcp-step-12-auth",
+      "database_id": "221ba0b6-2ee2-428b-a09f-037a2bea41e6"
+    }
+  ],
+  "kv_namespaces": [
+    {
+      "binding": "TENANT_KV",
+      "id": "66c96e17494a407c9518172b7a45dc82"
+    }
+  ],
+  "queues": {
+    "producers": [
+      {
+        "queue": "learn-mcp-step-12-order-imports",
+        "binding": "ORDER_IMPORTS_QUEUE"
+      }
+    ],
+    "consumers": [
+      {
+        "queue": "learn-mcp-step-12-order-imports",
+        "max_batch_size": 10,
+        "max_batch_timeout": 5,
+        "max_retries": 3,
+        "dead_letter_queue": "learn-mcp-step-12-order-imports-dlq"
+      },
+      {
+        "queue": "learn-mcp-step-12-order-imports-dlq",
+        "max_batch_size": 10,
+        "max_batch_timeout": 5
+      }
+    ]
+  },
+  "hyperdrive": [
+    {
+      "binding": "HYPERDRIVE",
+      "id": "3ce03118f8444cdfa216ec2ca47261c2"
+    },
+    {
+      "binding": "HYPERDRIVE_ENTERPRISE",
+      "id": "54c1aad08ea94d8ba8626cf8604b0678"
+    }
+  ],
+  "durable_objects": {
+    "bindings": [
+      {
+        "name": "USER_STATE",
+        "class_name": "UserState"
+      }
+    ]
+  },
+  "migrations": [
+    {
+      "tag": "v1",
+      "new_sqlite_classes": [
+        "UserState"
+      ]
+    }
+  ],
+  "observability": {
+    "enabled": true
+  }
+}
