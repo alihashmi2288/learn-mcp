@@ -1,0 +1,47 @@
+name: Step 17 CI (Tests, Evals & Architecture Check)
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "step-17-testing-and-observability/**"
+      - ".github/workflows/ci.yml"
+  pull_request:
+    paths:
+      - "step-17-testing-and-observability/**"
+      - ".github/workflows/ci.yml"
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: step-17-testing-and-observability
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: "npm"
+          cache-dependency-path: step-17-testing-and-observability/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Architecture boundary check
+        run: bash scripts/check-architecture.sh
+
+      - name: Build widgets
+        run: npm run build:widgets
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Validate eval prompts
+        run: npm run evals
+
+      - name: Run Workers Vitest suite (unit, integration & cross-tenant isolation)
+        run: npm test

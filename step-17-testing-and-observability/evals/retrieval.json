@@ -1,0 +1,74 @@
+[
+  {
+    "orgId": "org-shared",
+    "question": "Can I give a 10% introductory discount to a new retail account?",
+    "expectedDoc": "discounts.md",
+    "expectedLine": 2
+  },
+  {
+    "orgId": "org-shared",
+    "question": "What is the maximum volume discount a distributor can offer?",
+    "expectedDoc": "discounts.md",
+    "expectedLine": 1
+  },
+  {
+    "orgId": "org-shared",
+    "question": "What is our refund policy for opened food items?",
+    "expectedDoc": "returns.md",
+    "expectedLine": 2
+  },
+  {
+    "orgId": "org-shared",
+    "question": "How many days do customers have to return unopened dry goods?",
+    "expectedDoc": "returns.md",
+    "expectedLine": 1
+  },
+  {
+    "orgId": "org-shared",
+    "question": "What are the Net-30 credit payment terms and limit?",
+    "expectedDoc": "credit.md",
+    "expectedLine": 1
+  },
+  {
+    "orgId": "org-shared",
+    "question": "Where is employee parking located at the Karachi warehouse?",
+    "expectedDoc": "abstain",
+    "expectedLine": null
+  },
+  {
+    "orgId": "org-enterprise",
+    "question": "What is the maximum discount cap for enterprise accounts?",
+    "expectedDoc": "discounts.md",
+    "expectedLine": 1
+  },
+  {
+    "orgId": "org-enterprise",
+    "question": "Is there a rebate for new branch openings?",
+    "expectedDoc": "discounts.md",
+    "expectedLine": 2
+  },
+  {
+    "orgId": "org-enterprise",
+    "question": "What is the restocking fee on returned unopened pallets?",
+    "expectedDoc": "returns.md",
+    "expectedLine": 1
+  },
+  {
+    "orgId": "org-enterprise",
+    "question": "Can temperature-abused or opened items be refunded?",
+    "expectedDoc": "returns.md",
+    "expectedLine": 2
+  },
+  {
+    "orgId": "org-enterprise",
+    "question": "What are the Net-60 invoice billing terms for enterprise partners?",
+    "expectedDoc": "credit.md",
+    "expectedLine": 1
+  },
+  {
+    "orgId": "org-enterprise",
+    "question": "Does Stockroom accept cryptocurrency or Bitcoin for payroll?",
+    "expectedDoc": "abstain",
+    "expectedLine": null
+  }
+]
