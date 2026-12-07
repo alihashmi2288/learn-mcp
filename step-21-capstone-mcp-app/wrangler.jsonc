@@ -1,0 +1,49 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "learn-mcp-step-21",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-07",
+  "alias": {
+    "zod/v4": "./node_modules/zod/index.js"
+  },
+  "vars": {
+    "ENVIRONMENT": "production"
+  },
+  "d1_databases": [
+    {
+      "binding": "AUTH_DB",
+      "database_name": "learn-mcp-step-13-auth",
+      "database_id": "06fc5dfd-3c78-4093-898c-67c41a46867a"
+    }
+  ],
+  "hyperdrive": [
+    {
+      "binding": "HYPERDRIVE",
+      "id": "3ce03118f8444cdfa216ec2ca47261c2"
+    },
+    {
+      "binding": "HYPERDRIVE_ENTERPRISE",
+      "id": "54c1aad08ea94d8ba8626cf8604b0678"
+    }
+  ],
+  "durable_objects": {
+    "bindings": [
+      {
+        "name": "USER_STATE",
+        "class_name": "UserState"
+      }
+    ]
+  },
+  "migrations": [
+    {
+      "tag": "v1",
+      "new_sqlite_classes": [
+        "UserState"
+      ]
+    }
+  ],
+  "observability": {
+    "enabled": true,
+    "head_sampling_rate": 1
+  }
+}
