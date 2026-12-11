@@ -68,23 +68,36 @@ export function renderLoginPage(queryString: string): string {
       const email = document.getElementById("email").value.trim();
       const password = document.getElementById("password").value;
       const name = nameInput.value.trim() || email.split("@")[0];
+      const oauthQuery = window.location.search.slice(1) || rawQuery;
       const endpoint = isSignUp ? "/api/auth/sign-up/email" : "/api/auth/sign-in/email";
-      const payload = isSignUp ? { name, email, password } : { email, password };
+      const payload = isSignUp
+        ? { name, email, password, ...(oauthQuery ? { oauth_query: oauthQuery } : {}) }
+        : { email, password, ...(oauthQuery ? { oauth_query: oauthQuery } : {}) };
 
       const res = await fetch(endpoint, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json", "Accept": "application/json" },
         credentials: "include",
         body: JSON.stringify(payload)
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
-        errEl.textContent = data.message || data.error || "Authentication failed";
+        errEl.textContent = data.message || data.error_description || data.error || "Authentication failed";
         return;
       }
-      const nextSearch = window.location.search || (rawQuery ? "?" + rawQuery : "");
-      if (nextSearch) {
-        window.location.href = "/api/auth/oauth2/authorize" + nextSearch;
+      const nextUrl = data.url || data.redirectURI;
+      if (nextUrl) {
+        window.location.href = nextUrl;
+        return;
+      }
+      if (oauthQuery) {
+        const clean = new URLSearchParams(oauthQuery);
+        clean.delete("sig");
+        clean.delete("exp");
+        clean.delete("oiat");
+        clean.delete("oqp");
+        clean.delete("ba_pl");
+        window.location.href = "/api/auth/oauth2/authorize?" + clean.toString();
       } else {
         window.location.href = "/accept-invite";
       }
