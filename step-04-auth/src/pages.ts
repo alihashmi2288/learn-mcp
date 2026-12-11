@@ -7,7 +7,7 @@ function escapeHtml(value: string): string {
 }
 
 export function renderLoginPage(queryString: string): string {
-  const safeQuery = escapeHtml(queryString);
+  const jsQuery = JSON.stringify(queryString).replace(/</g, "\\u003c");
   return `<!doctype html>
 <html lang="en">
 <head>
@@ -43,7 +43,7 @@ export function renderLoginPage(queryString: string): string {
     </form>
   </div>
   <script>
-    const query = "${safeQuery}";
+    const query = window.location.search.slice(1) || ${jsQuery};
     const errEl = document.getElementById("err");
     async function submitAuth(mode) {
       errEl.textContent = "";
@@ -79,7 +79,7 @@ export function renderLoginPage(queryString: string): string {
 }
 
 export function renderConsentPage(queryString: string): string {
-  const safeQuery = escapeHtml(queryString);
+  const jsQuery = JSON.stringify(queryString).replace(/</g, "\\u003c");
   return `<!doctype html>
 <html lang="en">
 <head>
@@ -105,7 +105,7 @@ export function renderConsentPage(queryString: string): string {
     <div class="err" id="err"></div>
   </div>
   <script>
-    const params = new URLSearchParams("${safeQuery}");
+    const params = new URLSearchParams(window.location.search.slice(1) || ${jsQuery});
     const errEl = document.getElementById("err");
     async function decide(accept) {
       errEl.textContent = "";
