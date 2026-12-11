@@ -7,7 +7,7 @@ import {
   oauthProviderOpenIdConfigMetadata,
 } from "@better-auth/oauth-provider";
 import { z } from "zod";
-import { createAuth } from "./auth";
+import { createAuth, type AppAuth } from "./auth";
 import { ensureInventorySeeded } from "./db";
 import { buildHealthPayload, withSpan } from "./observability";
 import { renderAcceptInvitePage, renderConsentPage, renderLoginPage } from "./pages";
@@ -787,6 +787,114 @@ export function buildServer(env: Env, authCtx: TenantContext): McpServer {
   return server;
 }
 
+function unauthorizedChallenge(origin: string, message: string): Response {
+  return withCors(
+    Response.json(
+      { jsonrpc: "2.0", error: { code: -32000, message }, id: null },
+      {
+        status: 401,
+        headers: {
+          "WWW-Authenticate": `Bearer resource_metadata="${origin}/.well-known/oauth-protected-resource"`,
+          "Access-Control-Expose-Headers": "WWW-Authenticate",
+        },
+      }
+    )
+  );
+}
+
+async function sha256Base64Url(input: string): Promise<string> {
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(input));
+  const arr = new Uint8Array(digest);
+  let binary = "";
+  for (const byte of arr) {
+    binary += String.fromCharCode(byte);
+  }
+  return btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/g, "");
+}
+
+async function handleProtectedMcp(
+  request: Request,
+  env: Env,
+  ctx: ExecutionContext,
+  auth: AppAuth,
+  origin: string
+): Promise<Response> {
+  const authHeader = request.headers.get("authorization") ?? "";
+  const match = /^Bearer\s+(.+)$/i.exec(authHeader);
+  if (!match) {
+    return unauthorizedChallenge(origin, "missing authorization header");
+  }
+  const token = match[1].trim();
+
+  if (token.split(".").length === 3) {
+    const protectedHandler = requireMcpAuth(
+      auth,
+      async (authedReq, claims) => {
+        const userId = typeof claims.sub === "string" ? claims.sub : "";
+        if (!userId) {
+          return unauthorizedChallenge(origin, "token missing subject");
+        }
+        const claimedOrgId = typeof claims.org_id === "string" ? claims.org_id : undefined;
+        const tenant = await resolveTenantContext(env.AUTH_DB, userId, claimedOrgId);
+        if (!tenant) {
+          return withCors(
+            Response.json(
+              { error: "No active organization membership found for this account." },
+              { status: 403 }
+            )
+          );
+        }
+        return withSpan("tool", "mcp.request", tenant, async () => {
+          const mcpHandler = createMcpHandler(() => buildServer(env, tenant), { route: "/mcp" });
+          return mcpHandler(authedReq, env, ctx);
+        });
+      },
+      { resource: `${origin}/mcp` }
+    );
+    return withCors(await protectedHandler(request));
+  }
+
+  const hashed = await sha256Base64Url(token);
+  const tokenRow = await env.AUTH_DB.prepare(
+    `SELECT t.userId, t.expiresAt, t.revoked, t.referenceId, s.activeOrganizationId
+     FROM oauthAccessToken t
+     LEFT JOIN session s ON s.id = t.sessionId
+     WHERE (t.token = ? OR t.token = ?)
+     LIMIT 1`
+  )
+    .bind(hashed, token)
+    .first<{
+      userId: string | null;
+      expiresAt: string;
+      revoked: string | null;
+      referenceId: string | null;
+      activeOrganizationId: string | null;
+    }>();
+
+  if (!tokenRow || !tokenRow.userId || tokenRow.revoked) {
+    return unauthorizedChallenge(origin, "invalid or revoked access token");
+  }
+  if (new Date(tokenRow.expiresAt).getTime() <= Date.now()) {
+    return unauthorizedChallenge(origin, "access token expired");
+  }
+
+  const claimedOrgId = tokenRow.referenceId ?? tokenRow.activeOrganizationId ?? undefined;
+  const tenant = await resolveTenantContext(env.AUTH_DB, tokenRow.userId, claimedOrgId);
+  if (!tenant) {
+    return withCors(
+      Response.json(
+        { error: "No active organization membership found for this account." },
+        { status: 403 }
+      )
+    );
+  }
+
+  return withSpan("tool", "mcp.request", tenant, async () => {
+    const mcpHandler = createMcpHandler(() => buildServer(env, tenant), { route: "/mcp" });
+    return withCors(await mcpHandler(request, env, ctx));
+  });
+}
+
 export default {
   async fetch(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
     if (request.method === "OPTIONS") {
@@ -836,31 +944,7 @@ export default {
     }
 
     if (url.pathname === "/mcp") {
-      const protectedHandler = requireMcpAuth(
-        auth,
-        async (authedReq, claims) => {
-          const userId = typeof claims.sub === "string" ? claims.sub : "";
-          if (!userId) {
-            return withCors(Response.json({ error: "Unauthorized: token missing subject" }, { status: 401 }));
-          }
-          const claimedOrgId = typeof claims.org_id === "string" ? claims.org_id : undefined;
-          const tenant = await resolveTenantContext(env.AUTH_DB, userId, claimedOrgId);
-          if (!tenant) {
-            return withCors(
-              Response.json(
-                { error: "No active organization membership found for this account." },
-                { status: 403 }
-              )
-            );
-          }
-          return withSpan("tool", "mcp.request", tenant, async () => {
-            const mcpHandler = createMcpHandler(() => buildServer(env, tenant), { route: "/mcp" });
-            return mcpHandler(authedReq, env, ctx);
-          });
-        },
-        { resource: `${origin}/mcp` }
-      );
-      return withCors(await protectedHandler(request));
+      return handleProtectedMcp(request, env, ctx, auth, origin);
     }
 
     return withCors(

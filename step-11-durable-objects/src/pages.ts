@@ -8,7 +8,7 @@ function escapeHtml(value: string): string {
 }
 
 export function renderLoginPage(queryString: string): string {
-  const safeQuery = escapeHtml(queryString);
+  const jsQuery = JSON.stringify(queryString).replace(/</g, "\\u003c");
   return `<!doctype html>
 <html lang="en">
 <head>
@@ -45,7 +45,7 @@ export function renderLoginPage(queryString: string): string {
   </div>
   <script>
     let isSignUp = false;
-    const rawQuery = "${safeQuery}";
+    const rawQuery = ${jsQuery};
     const form = document.getElementById("authForm");
     const nameInput = document.getElementById("name");
     const nameLabel = document.getElementById("nameLabel");
@@ -95,7 +95,7 @@ export function renderLoginPage(queryString: string): string {
 }
 
 export function renderConsentPage(queryString: string): string {
-  const safeQuery = escapeHtml(queryString);
+  const jsQuery = JSON.stringify(queryString).replace(/</g, "\\u003c");
   return `<!doctype html>
 <html lang="en">
 <head>
@@ -127,12 +127,12 @@ export function renderConsentPage(queryString: string): string {
     <div class="err" id="err"></div>
   </div>
   <script>
-    const rawQuery = "${safeQuery}";
+    const rawQuery = ${jsQuery};
     const errEl = document.getElementById("err");
     const orgWrap = document.getElementById("orgPickerWrap");
     const orgSelect = document.getElementById("orgSelect");
 
-    (async () => {
+    const orgsReady = (async () => {
       try {
         const r = await fetch("/api/auth/organization/list", { credentials: "include" });
         if (r.ok) {
@@ -156,6 +156,7 @@ export function renderConsentPage(queryString: string): string {
 
     async function decide(accept) {
       errEl.textContent = "";
+      await orgsReady;
       if (accept && orgSelect.value) {
         await fetch("/api/auth/organization/set-active", {
           method: "POST",
