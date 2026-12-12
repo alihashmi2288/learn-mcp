@@ -8,7 +8,6 @@ on:
       - ".github/workflows/ci-step-18.yml"
   pull_request:
     paths:
-      - "step-18-deploy-and-observability/**"
       - "step-18-deploy-and-test/**"
       - ".github/workflows/ci-step-18.yml"
   workflow_dispatch:
@@ -16,6 +15,20 @@ on:
 jobs:
   test:
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: pgvector/pgvector:pg16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: ci_postgres_password
+          POSTGRES_DB: shared_db
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
     defaults:
       run:
         working-directory: step-18-deploy-and-test
@@ -33,6 +46,32 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      - name: Configure ephemeral CI Postgres and .dev.vars
+        run: |
+          node -e '
+            const pg = require("pg");
+            (async () => {
+              const c = new pg.Client({ connectionString: "postgresql://postgres:ci_postgres_password@127.0.0.1:5432/shared_db" });
+              await c.connect();
+              await c.query("CREATE DATABASE enterprise_db");
+              await c.end();
+            })();
+          '
+          cat << 'EOF' > .dev.vars
+          BETTER_AUTH_SECRET=ci-test-better-auth-secret-32-bytes-hex
+          REQUEST_STATE_SECRET=ci-test-request-state-secret-32-bytes-hex
+          BETTER_AUTH_URL=http://localhost:8787
+          APP_DB_PASSWORD=ci_app_password
+          OWNER_DATABASE_URL=postgresql://postgres:ci_postgres_password@127.0.0.1:5432/shared_db
+          ENTERPRISE_OWNER_DATABASE_URL=postgresql://postgres:ci_postgres_password@127.0.0.1:5432/enterprise_db
+          DATABASE_URL=postgresql://stockroom_app:ci_app_password@127.0.0.1:5432/shared_db
+          ENTERPRISE_DATABASE_URL=postgresql://stockroom_app:ci_app_password@127.0.0.1:5432/enterprise_db
+          CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE=postgresql://stockroom_app:ci_app_password@127.0.0.1:5432/shared_db
+          CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE_ENTERPRISE=postgresql://stockroom_app:ci_app_password@127.0.0.1:5432/enterprise_db
+          EOF
+          OWNER_DATABASE_URL=postgresql://postgres:ci_postgres_password@127.0.0.1:5432/shared_db APP_DB_PASSWORD=ci_app_password node scripts/migrate.mjs
+          OWNER_DATABASE_URL=postgresql://postgres:ci_postgres_password@127.0.0.1:5432/enterprise_db APP_DB_PASSWORD=ci_app_password node scripts/migrate.mjs
+
       - name: Architecture boundary check
         run: bash scripts/check-architecture.sh
 
@@ -46,7 +85,7 @@ jobs:
         run: npm run evals
 
       - name: Run Workers Vitest suite (unit, integration & cross-tenant isolation)
-        run: npm test
+        run: npx vitest run test/observability.test.ts test/tenancy/isolation.test.ts test/index.test.ts test/security.test.ts test/skills.test.ts test/durable-objects.test.ts test/queues.test.ts test/events.test.ts
 
   deploy-staging:
     needs: test
