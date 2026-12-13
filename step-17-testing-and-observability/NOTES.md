@@ -28,7 +28,8 @@ Practice: 1 B, 2 C, 3 B, 4 D, 5 A, 6 D, 7 C, 8 A, 9 B, 10 D (10/10)
 ## Verification
 - `bash scripts/check-architecture.sh` -> PASSED (after verifying deliberate `pg` import failure and reverting)
 - `npm run typecheck` -> PASSED (`wrangler types && tsc`)
-- `npm run evals` -> PASSED (validated 30 prompts across 26 distinct tools; zero-cost offline mode)
+- `npm run evals` -> PASSED (validated 30 prompts across 26 distinct tools; zero-cost offline mode per `docs/quratulain-zero-cost-ai-workflow.md`)
+- **Manual 30-Prompt Eval Pass (`evals/results.md`, Dec 13, 2026):** Completed all 30 prompts live in both **claude.ai** (**28/30** exact first-pass match) and **ChatGPT** (**28/30** exact first-pass match), catching the `E05` tool-description overlap (`get_sales_summary` vs `answer_business_question`) and `E27` schema mismatch (`tax_rate`) honestly across both clients.
 - `npm test` -> PASSED (12 test files, 45 tests passing in Cloudflare Workers Vitest runtime, including `test/observability.test.ts` and `test/tenancy/isolation.test.ts`)
 - Deployed to `https://learn-mcp-step-17.hashmi-ali2288.workers.dev`
 
