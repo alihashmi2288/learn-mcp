@@ -96,6 +96,43 @@ async function callClaudeChoiceOnly(apiKey, model, tools, promptText) {
   };
 }
 
+async function callClaudeMcpConnector(apiKey, model, mcpUrl, accessToken, promptText) {
+  const res = await fetch("https://api.anthropic.com/v1/messages", {
+    method: "POST",
+    headers: {
+      "x-api-key": apiKey,
+      "anthropic-version": "2023-06-01",
+      "anthropic-beta": "mcp-client-2025-11-20",
+      "content-type": "application/json",
+    },
+    body: JSON.stringify({
+      model,
+      max_tokens: 1024,
+      mcp_servers: [
+        {
+          type: "url",
+          url: mcpUrl,
+          name: "stockroom",
+          ...(accessToken ? { authorization_token: accessToken } : {}),
+        },
+      ],
+      messages: [{ role: "user", content: promptText }],
+    }),
+  });
+
+  if (!res.ok) {
+    throw new Error(`Anthropic MCP connector error ${res.status}: ${await res.text()}`);
+  }
+  const body = await res.json();
+  const toolUse = (body.content ?? []).find(
+    (b) => b.type === "mcp_tool_use" || b.type === "tool_use"
+  );
+  return {
+    chosenTool: toolUse?.name ?? null,
+    chosenArgs: toolUse?.input ?? {},
+  };
+}
+
 async function main() {
   const promptsPath = path.resolve(process.cwd(), "evals", "prompts.json");
   const prompts = JSON.parse(fs.readFileSync(promptsPath, "utf8"));
@@ -160,6 +197,48 @@ async function main() {
       `${r.ok ? "PASS" : "FAIL"} ${r.id}: expected=${r.expected}, actual=${r.actual}, argsOk=${r.argsOk}`
     );
   }
+
+  const readOnlySubset = prompts.filter((p) => p.read_only).slice(0, 5);
+  console.log(
+    `\nPart 2: Live read-only MCP connector eval (${readOnlySubset.length} prompts) via Claude API...`
+  );
+  let connectorPassed = 0;
+  const connectorRows = [];
+  for (const item of readOnlySubset) {
+    const { chosenTool, chosenArgs } = await callClaudeMcpConnector(
+      apiKey,
+      model,
+      mcpUrl,
+      accessToken,
+      item.prompt
+    );
+    const argsOk = item.expected_args_keys.every((k) => k in chosenArgs);
+    const ok = chosenTool === item.expected_tool && argsOk;
+    if (ok) connectorPassed += 1;
+    connectorRows.push({
+      id: item.id,
+      expected: item.expected_tool,
+      actual: chosenTool ?? "(none)",
+      argsOk,
+      ok,
+    });
+  }
+  console.log(`Part 2 MCP connector score: ${connectorPassed}/${readOnlySubset.length}`);
+
+  fs.writeFileSync(
+    path.resolve(process.cwd(), "evals", "results.json"),
+    JSON.stringify(
+      {
+        timestamp: new Date().toISOString(),
+        model,
+        mcpUrl,
+        part1: { passed, total: prompts.length, rows },
+        part2: { passed: connectorPassed, total: readOnlySubset.length, rows: connectorRows },
+      },
+      null,
+      2
+    )
+  );
 }
 
 main().catch((err) => {
