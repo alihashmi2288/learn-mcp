@@ -11,7 +11,7 @@ https://learn-mcp-step-15.hashmi-ali2288.workers.dev/mcp
 - Enforced strict SSRF checks on webhook URLs (HTTPS only, rejecting localhost/private/link-local/internal hosts, and `redirect: "manual"`).
 - Exposed `io.modelcontextprotocol/events` (`events/subscribe`, `events/unsubscribe`, `events/poll`) alongside `subscribe_events` and the `list_recent_events` fallback tool.
 - **Client support note:** As of Nov 2026, Claude does not yet support `io.modelcontextprotocol/events` and ChatGPT supports webhook-only delivery; `list_recent_events` and `subscribe_events` provide full fallback support in both clients.
-- **Project Defence #4:** *Pending recording — see `remaining_videos.md`.*
+- **Project Defence #4:** https://youtu.be/Dh0JY-k6fgU (Public, 5:05)
 - Verified with `npm run typecheck` and `npm test` (10 test files, 36/36 tests passed, including [test/events.test.ts](test/events.test.ts)).
 
 ## Reflection

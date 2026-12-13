@@ -59,8 +59,8 @@ I would first sell an **Automated Weekly Reorder & Stockout Prevention Service**
 - Automated cross-tenant, role-check, confirmation, widget, and skills suite: `test/capstone.test.ts`.
 
 ## Videos
-- **3-Minute Demo Video:** *Pending recording (see `remaining_videos.md`)*
-- **Project Defence Video (#6):** *Pending recording (see `remaining_videos.md`)*
+- **3-Minute Demo Video:** https://youtu.be/6w4EEt_pIiM (Public, 2:49)
+- **Project Defence Video (#6):** https://youtu.be/aXUb62UNdn0 (Public, 8:41)
 
 ## Reflection
 - **What I learned:** Designing a capstone from a client brief means picking only the core + extras that solve real operational pain (here: Durable Object PO drafts, Skills + fallback, and role-gated PO approvals) while leaving out unnecessary complexity.

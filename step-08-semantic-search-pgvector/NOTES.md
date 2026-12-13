@@ -21,7 +21,7 @@ https://learn-mcp-step-08.hashmi-ali2288.workers.dev/mcp
 - **Storage & Cost Estimate (per 1,000 passages):** Each `vector(1024)` is ~4 KB raw (~6–8 KB with HNSW overhead), so 1,000 passages ≈ 6–8 MB on Neon. Workers AI `@cf/baai/bge-m3` includes 10,000 Neurons/day free and costs fractions of a cent per 1,000 short passages beyond the free tier.
 
 ## Project Defence Video
-- ⏳ Deferred to `remaining_videos.md` (Defence #2 — to be recorded before Dec 13, 2026).
+- **Project Defence #2:** https://youtu.be/EyMynlTEn-o (Public, 4:58)
 
 ## Reflection
 - **What I learned:** How pgvector stores `vector(1024)` embeddings inside the same tenant-isolated Neon tables under Forced RLS, why both documents and queries must use the same model (`@cf/baai/bge-m3`), and how an explicit similarity threshold turns hallucinations into honest abstentions.

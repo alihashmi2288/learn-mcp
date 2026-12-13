@@ -21,7 +21,7 @@ https://learn-mcp-step-10.hashmi-ali2288.workers.dev/mcp
 - `npm test`: **21/21 passed** across `test/skills.test.ts` (3/3), `test/widgets.test.ts` (3/3), `test/pgvector.test.ts` (4/4), `test/tenancy/isolation.test.ts` (5/5), and `test/index.test.ts` (6/6).
 
 ## Project Defence Video
-- ⏳ Deferred to `remaining_videos.md` (Defence #3 — to be recorded before Dec 13, 2026).
+- **Project Defence #3:** https://youtu.be/Rrc6C-4sblo (Public, 4:44)
 
 ## Reflection
 - **What I learned:** How `@modelcontextprotocol/server/ext/skills` separates progressive-disclosure metadata (`skills/list`) from full instructions (`resources/read`), why `cacheScope: "private"` prevents cross-tenant skill leaks, and how SHA-256 digests trigger re-approval when a company's playbook changes.

@@ -2,7 +2,7 @@ Live MCP URL (Production): https://learn-mcp-step-18.hashmi-ali2288.workers.dev/
 Staging MCP URL: https://learn-mcp-step-18-staging.hashmi-ali2288.workers.dev/mcp
 Production Health URL: https://learn-mcp-step-18.hashmi-ali2288.workers.dev/health
 Staging Health URL: https://learn-mcp-step-18-staging.hashmi-ali2288.workers.dev/health
-Project Defence #5 Video: Pending (tracked in remaining_videos.md)
+Project Defence #5 Video: https://www.youtube.com/watch?v=6q5djS7_ijA (Public, 4:46)
 
 ## Practice
 Practice: 1 C, 2 A, 3 B, 4 C, 5 B, 6 A, 7 D, 8 C, 9 D, 10 A (10/10)

@@ -5,7 +5,7 @@
 - **D1 Auth DB:** `learn-mcp-step-04-auth` (`72e727c3-a92d-470f-b8ff-e2602d1f926c`)
 - **KV Namespace:** `NOTES_STEP_04` (`ee2c420335a344fcb8e0b3235fcdaf59`)
 - **Compatibility Date:** `2026-12-05` (no `nodejs_compat` flag; TypeScript `7.0.2`)
-- **Project Defence Video #1 (Milestone):** Not recorded (voice defence skipped per candidate preference).
+- **Project Defence Video #1 (Milestone):** https://youtu.be/s2Q2tABbfRY (Public, 5:00)
 - **Screenshots:** `login.png` (OAuth Sign-In screen), `claude.png`, `chatgpt.png`.
 
 ## What Was Built
