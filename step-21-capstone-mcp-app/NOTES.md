@@ -55,8 +55,9 @@ flowchart LR
 I would first sell an **Automated Weekly Reorder & Stockout Prevention Service** to small and mid-sized FMCG distributors in Karachi and Lahore (10–50 employees) who currently manage stock on spreadsheets and WhatsApp. Instead of selling "an MCP server," I would charge **\$150/month per warehouse** (or **\$49/month** self-serve tier) for a guaranteed weekly stock check, instant low-stock reorder drafts, and manager-approved purchase orders delivered directly inside the Claude or ChatGPT workspace they already use.
 
 ## Evaluation Summary
-- 25-prompt evaluation set in `evals/prompts.json` (`npm run evals` validated all 25 prompts across 13 distinct tools).
-- Automated cross-tenant, role-check, confirmation, widget, and skills suite: `test/capstone.test.ts`.
+- **30-prompt evaluation set** in `evals/prompts.json` (`npm run evals` validated all 30 prompts across 14 distinct tools; automated Claude API call skipped under zero-cost mode per `docs/quratulain-zero-cost-ai-workflow.md`).
+- **Live Manual Pass (`evals/results.md`):** **30 / 30** exact tool & widget selection in **claude.ai** and **30 / 30** in **ChatGPT** against `https://learn-mcp-step-21.hashmi-ali2288.workers.dev/mcp`, including 2-step HMAC confirmation on `cancel_purchase_order`, DO draft persistence, and idempotent PO state checks.
+- **Automated Verification:** `test/capstone.test.ts` (cross-tenant, role-check, confirmation, widget, and skills suite), `npm run typecheck`, and `scripts/check-architecture.sh`.
 
 ## Videos
 - **3-Minute Demo Video:** https://youtu.be/6w4EEt_pIiM (Public, 2:49)
