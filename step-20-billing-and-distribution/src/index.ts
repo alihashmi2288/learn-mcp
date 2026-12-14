@@ -2954,8 +2954,19 @@ export function buildServer(env: Env, authCtx: TenantContext): McpServer {
 function withCors(response: Response): Response {
   const headers = new Headers(response.headers);
   headers.set("Access-Control-Allow-Origin", "*");
-  headers.set("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
-  headers.set("Access-Control-Allow-Headers", "Content-Type, Authorization");
+  headers.set("Access-Control-Allow-Methods", "GET, POST, DELETE, OPTIONS");
+  headers.set(
+    "Access-Control-Allow-Headers",
+    "Content-Type, Authorization, Accept, Mcp-Session-Id, MCP-Protocol-Version, Mcp-Method, Mcp-Name"
+  );
+  const existingExpose = headers.get("Access-Control-Expose-Headers");
+  if (existingExpose) {
+    if (!/mcp-session-id/i.test(existingExpose)) {
+      headers.set("Access-Control-Expose-Headers", `${existingExpose}, Mcp-Session-Id`);
+    }
+  } else {
+    headers.set("Access-Control-Expose-Headers", "WWW-Authenticate, Mcp-Session-Id");
+  }
   return new Response(response.body, {
     status: response.status,
     statusText: response.statusText,
@@ -2993,7 +3004,7 @@ async function handleProtectedMcp(
   request: Request,
   env: Env,
   ctx: ExecutionContext,
-  auth: AppAuth,
+  getAuth: () => AppAuth,
   origin: string
 ): Promise<Response> {
   const authHeader = request.headers.get("authorization") ?? "";
@@ -3005,7 +3016,7 @@ async function handleProtectedMcp(
 
   if (token.split(".").length === 3) {
     const protectedHandler = requireMcpAuth(
-      auth,
+      getAuth(),
       async (authedReq, claims) => {
         const userId = typeof claims.sub === "string" ? claims.sub : "";
         if (!userId) {
@@ -3021,7 +3032,10 @@ async function handleProtectedMcp(
             )
           );
         }
-        const mcpHandler = createMcpHandler(() => buildServer(env, tenant), { route: "/mcp" });
+        const mcpHandler = createMcpHandler(() => buildServer(env, tenant), {
+          route: "/mcp",
+          allowedOriginHostnames: "*",
+        });
         return mcpHandler(authedReq, env, ctx);
       },
       { resource: `${origin}/mcp` }
@@ -3064,7 +3078,10 @@ async function handleProtectedMcp(
     );
   }
 
-  const mcpHandler = createMcpHandler(() => buildServer(env, tenant), { route: "/mcp" });
+  const mcpHandler = createMcpHandler(() => buildServer(env, tenant), {
+          route: "/mcp",
+          allowedOriginHostnames: "*",
+        });
   return withCors(await mcpHandler(request, env, ctx));
 }
 
@@ -3102,8 +3119,6 @@ export default {
       );
     }
 
-    const auth = createAuth(env, origin);
-
     if (url.pathname.startsWith("/.well-known/oauth-protected-resource")) {
       return withCors(
         Response.json({
@@ -3115,12 +3130,18 @@ export default {
       );
     }
 
-    if (url.pathname === "/.well-known/oauth-authorization-server") {
-      return oauthProviderAuthServerMetadata(auth)(request);
+    if (
+      url.pathname === "/.well-known/oauth-authorization-server" ||
+      url.pathname === "/.well-known/oauth-authorization-server/api/auth"
+    ) {
+      return withCors(await oauthProviderAuthServerMetadata(createAuth(env, origin))(request));
     }
 
-    if (url.pathname === "/.well-known/openid-configuration") {
-      return oauthProviderOpenIdConfigMetadata(auth)(request);
+    if (
+      url.pathname === "/.well-known/openid-configuration" ||
+      url.pathname === "/.well-known/openid-configuration/api/auth"
+    ) {
+      return withCors(await oauthProviderOpenIdConfigMetadata(createAuth(env, origin))(request));
     }
 
     if (url.pathname === "/login") {
@@ -3142,11 +3163,23 @@ export default {
     }
 
     if (url.pathname.startsWith("/api/auth")) {
-      return auth.handler(request);
+      const res = await createAuth(env, origin).handler(request);
+      if (
+        url.pathname.startsWith("/api/auth/oauth2/token") ||
+        url.pathname.startsWith("/api/auth/oauth2/register") ||
+        url.pathname.startsWith("/api/auth/oauth2/revoke") ||
+        url.pathname.startsWith("/api/auth/oauth2/introspect") ||
+        url.pathname.startsWith("/api/auth/oauth2/userinfo") ||
+        url.pathname.startsWith("/api/auth/jwks") ||
+        url.pathname.startsWith("/api/auth/.well-known/")
+      ) {
+        return withCors(res);
+      }
+      return res;
     }
 
     if (url.pathname === "/mcp") {
-      return handleProtectedMcp(request, env, ctx, auth, origin);
+      return handleProtectedMcp(request, env, ctx, () => createAuth(env, origin), origin);
     }
 
     if (url.pathname === "/health") {

@@ -272,6 +272,7 @@ export default {
     if (url.pathname === "/mcp") {
       const handler = createMcpHandler(() => buildServer(env), {
         route: "/mcp",
+        allowedOriginHostnames: "*",
       });
       return handler(request, env, ctx);
     }

@@ -20,7 +20,7 @@ flowchart LR
 - **Sign-In & Multi-Tenancy (`src/auth.ts`, `src/tenant.ts`, `src/db.ts`):** Better Auth + D1 organization roles (`member`, `admin`, `owner`) + Forced RLS across all 6 `inv_*` tables.
 - **4 Intent-Driven Widgets (`widgets/`):** `StockTable`, `ReorderForm`, `PoCard`, and `InventoryKpi`.
 - **Security (`SECURITY.md`):** Token audience checks, `assertAdmin`, HMAC-sealed `confirmation_token` on destructive `cancel_purchase_order`, `frameUntrustedText`, and React text-node rendering.
-- **Observability, Evals & Production (`src/observability.ts`, `evals/prompts.json`):** 25-prompt eval set, structured `withSpan` JSON logs, `check-architecture.sh`, and automated Vitest suite (`test/capstone.test.ts`).
+- **Observability, Evals & Production (`src/observability.ts`, `evals/prompts.json`):** 30-prompt eval set, structured `withSpan` JSON logs, `check-architecture.sh`, and automated Vitest suite (`test/capstone.test.ts`).
 
 ### Extras Chosen (3)
 1. **Consistent Per-User State — Durable Objects (`src/user-state.ts`):** Used for multi-turn PO drafts (`add_to_po_draft`, `view_po_draft`, `clear_po_draft`) and 20/min write rate limits. *Why simpler isn't enough:* KV is eventually consistent and can drop line items added across consecutive messages. *Running cost:* Included in Workers Paid (\$5/mo).

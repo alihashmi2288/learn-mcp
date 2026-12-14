@@ -22,8 +22,9 @@ export function renderLoginPage(queryString: string): string {
     p.sub { color: #94a3b8; font-size: 0.9rem; margin: 0 0 20px; }
     label { display: block; font-size: 0.85rem; color: #cbd5e1; margin-bottom: 6px; }
     input { width: 100%; box-sizing: border-box; padding: 10px 12px; border-radius: 8px; border: 1px solid #475569; background: #0f172a; color: #f8fafc; margin-bottom: 14px; font-size: 0.95rem; }
-    button { width: 100%; padding: 11px; border: 0; border-radius: 8px; background: #10b981; color: #022c22; font-weight: 700; font-size: 0.95rem; cursor: pointer; }
+    button { width: 100%; padding: 11px; border: 0; border-radius: 8px; background: #10b981; color: #022c22; font-weight: 700; font-size: 0.95rem; cursor: pointer; transition: opacity .15s; }
     button.secondary { background: #334155; color: #f8fafc; margin-top: 8px; font-weight: 500; }
+    button:disabled { opacity: 0.6; cursor: not-allowed; }
     .err { color: #f87171; font-size: 0.85rem; margin-top: 10px; min-height: 18px; }
   </style>
 </head>
@@ -45,6 +46,7 @@ export function renderLoginPage(queryString: string): string {
   </div>
   <script>
     let isSignUp = false;
+    let isSubmitting = false;
     const rawQuery = ${jsQuery};
     const form = document.getElementById("authForm");
     const nameInput = document.getElementById("name");
@@ -54,6 +56,7 @@ export function renderLoginPage(queryString: string): string {
     const errEl = document.getElementById("err");
 
     toggleBtn.addEventListener("click", () => {
+      if (isSubmitting) return;
       isSignUp = !isSignUp;
       nameInput.style.display = isSignUp ? "block" : "none";
       nameLabel.style.display = isSignUp ? "block" : "none";
@@ -64,42 +67,59 @@ export function renderLoginPage(queryString: string): string {
 
     form.addEventListener("submit", async (e) => {
       e.preventDefault();
+      if (isSubmitting) return;
+      isSubmitting = true;
+      submitBtn.disabled = true;
+      toggleBtn.disabled = true;
+      submitBtn.textContent = isSignUp ? "Creating account..." : "Signing in...";
       errEl.textContent = "";
-      const email = document.getElementById("email").value.trim();
-      const password = document.getElementById("password").value;
-      const name = nameInput.value.trim() || email.split("@")[0];
-      const oauthQuery = window.location.search.slice(1) || rawQuery;
-      const endpoint = isSignUp ? "/api/auth/sign-up/email" : "/api/auth/sign-in/email";
-      const payload = isSignUp
-        ? { name, email, password, ...(oauthQuery ? { oauth_query: oauthQuery } : {}) }
-        : { email, password, ...(oauthQuery ? { oauth_query: oauthQuery } : {}) };
 
-      const res = await fetch(endpoint, {
-        method: "POST",
-        headers: { "Content-Type": "application/json", "Accept": "application/json" },
-        credentials: "include",
-        body: JSON.stringify(payload)
-      });
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok) {
-        errEl.textContent = data.message || data.error_description || data.error || "Authentication failed";
-        return;
-      }
-      const nextUrl = data.url || data.redirectURI;
-      if (nextUrl) {
-        window.location.href = nextUrl;
-        return;
-      }
-      if (oauthQuery) {
-        const clean = new URLSearchParams(oauthQuery);
-        clean.delete("sig");
-        clean.delete("exp");
-        clean.delete("oiat");
-        clean.delete("oqp");
-        clean.delete("ba_pl");
-        window.location.href = "/api/auth/oauth2/authorize?" + clean.toString();
-      } else {
-        window.location.href = "/accept-invite";
+      const resetButtons = () => {
+        isSubmitting = false;
+        submitBtn.disabled = false;
+        toggleBtn.disabled = false;
+        submitBtn.textContent = isSignUp ? "Create account" : "Sign in";
+      };
+
+      try {
+        const email = document.getElementById("email").value.trim();
+        const password = document.getElementById("password").value;
+        const name = nameInput.value.trim() || email.split("@")[0];
+        const oauthQuery = window.location.search.slice(1) || rawQuery;
+        const endpoint = isSignUp ? "/api/auth/sign-up/email" : "/api/auth/sign-in/email";
+        const payload = isSignUp
+          ? { name, email, password, ...(oauthQuery ? { oauth_query: oauthQuery } : {}) }
+          : { email, password, ...(oauthQuery ? { oauth_query: oauthQuery } : {}) };
+
+        const res = await fetch(endpoint, {
+          method: "POST",
+          headers: { "Content-Type": "application/json", "Accept": "application/json" },
+          credentials: "include",
+          body: JSON.stringify(payload)
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          errEl.textContent = data.message || data.error_description || data.error || "Authentication failed";
+          resetButtons();
+          return;
+        }
+        const nextUrl = data.url || data.redirectURI;
+        if (nextUrl) {
+          window.location.replace(nextUrl);
+          return;
+        }
+        if (oauthQuery) {
+          const clean = new URLSearchParams(oauthQuery);
+          for (const key of ["sig", "exp", "ba_iat", "ba_param", "ba_pl", "oiat", "oqp"]) {
+            clean.delete(key);
+          }
+          window.location.replace("/api/auth/oauth2/authorize?" + clean.toString());
+        } else {
+          window.location.replace("/accept-invite");
+        }
+      } catch {
+        errEl.textContent = "Network error while signing in. Please try again.";
+        resetButtons();
       }
     });
   </script>
@@ -122,8 +142,9 @@ export function renderConsentPage(queryString: string): string {
     p { color: #cbd5e1; font-size: 0.92rem; line-height: 1.5; margin: 0 0 16px; }
     label { display: block; font-size: 0.85rem; color: #cbd5e1; margin-bottom: 6px; }
     select { width: 100%; box-sizing: border-box; padding: 10px 12px; border-radius: 8px; border: 1px solid #475569; background: #0f172a; color: #f8fafc; margin-bottom: 16px; font-size: 0.95rem; }
-    button { width: 100%; padding: 11px; border: 0; border-radius: 8px; background: #10b981; color: #022c22; font-weight: 700; font-size: 0.95rem; cursor: pointer; }
+    button { width: 100%; padding: 11px; border: 0; border-radius: 8px; background: #10b981; color: #022c22; font-weight: 700; font-size: 0.95rem; cursor: pointer; transition: opacity .15s; }
     button.deny { background: #334155; color: #f8fafc; margin-top: 8px; font-weight: 500; }
+    button:disabled { opacity: 0.6; cursor: not-allowed; }
     .err { color: #f87171; font-size: 0.85rem; margin-top: 10px; }
   </style>
 </head>
@@ -135,8 +156,8 @@ export function renderConsentPage(queryString: string): string {
       <label for="orgSelect">Company for this connection</label>
       <select id="orgSelect"></select>
     </div>
-    <button id="allowBtn">Allow Access</button>
-    <button id="denyBtn" class="deny">Deny</button>
+    <button type="button" id="allowBtn">Allow Access</button>
+    <button type="button" id="denyBtn" class="deny">Deny</button>
     <div class="err" id="err"></div>
   </div>
   <script>
@@ -144,6 +165,10 @@ export function renderConsentPage(queryString: string): string {
     const errEl = document.getElementById("err");
     const orgWrap = document.getElementById("orgPickerWrap");
     const orgSelect = document.getElementById("orgSelect");
+    const allowBtn = document.getElementById("allowBtn");
+    const denyBtn = document.getElementById("denyBtn");
+    let isSubmitting = false;
+    let orgCount = 0;
 
     const orgsReady = (async () => {
       try {
@@ -151,6 +176,7 @@ export function renderConsentPage(queryString: string): string {
         if (r.ok) {
           const orgs = await r.json();
           if (Array.isArray(orgs) && orgs.length > 0) {
+            orgCount = orgs.length;
             for (const o of orgs) {
               const opt = document.createElement("option");
               opt.value = o.id;
@@ -168,33 +194,61 @@ export function renderConsentPage(queryString: string): string {
     })();
 
     async function decide(accept) {
-      errEl.textContent = "";
-      await orgsReady;
-      if (accept && orgSelect.value) {
-        await fetch("/api/auth/organization/set-active", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          credentials: "include",
-          body: JSON.stringify({ organizationId: orgSelect.value })
-        }).catch(() => {});
-      }
-      const oauthQuery = window.location.search.slice(1) || rawQuery;
-      const res = await fetch("/api/auth/oauth2/consent", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        credentials: "include",
-        body: JSON.stringify({ accept, oauth_query: oauthQuery })
-      });
-      const data = await res.json().catch(() => ({}));
-      const nextUrl = data.url || data.redirectURI;
-      if (nextUrl) {
-        window.location.href = nextUrl;
+      if (isSubmitting) return;
+      isSubmitting = true;
+      allowBtn.disabled = true;
+      denyBtn.disabled = true;
+      orgSelect.disabled = true;
+      if (accept) {
+        allowBtn.textContent = "Authorizing...";
       } else {
+        denyBtn.textContent = "Cancelling...";
+      }
+      errEl.textContent = "";
+
+      const resetButtons = () => {
+        isSubmitting = false;
+        allowBtn.disabled = false;
+        denyBtn.disabled = false;
+        orgSelect.disabled = false;
+        allowBtn.textContent = "Allow Access";
+        denyBtn.textContent = "Deny";
+      };
+
+      try {
+        if (accept) {
+          await orgsReady;
+          if (orgCount > 1 && orgSelect.value) {
+            await fetch("/api/auth/organization/set-active", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              credentials: "include",
+              body: JSON.stringify({ organizationId: orgSelect.value })
+            }).catch(() => {});
+          }
+        }
+        const oauthQuery = window.location.search.slice(1) || rawQuery;
+        const res = await fetch("/api/auth/oauth2/consent", {
+          method: "POST",
+          headers: { "Content-Type": "application/json", "Accept": "application/json" },
+          credentials: "include",
+          body: JSON.stringify({ accept, oauth_query: oauthQuery })
+        });
+        const data = await res.json().catch(() => ({}));
+        const nextUrl = data.url || data.redirectURI;
+        if (nextUrl) {
+          window.location.replace(nextUrl);
+          return;
+        }
         errEl.textContent = data.message || data.error_description || data.error || ("Consent request failed (" + res.status + ")");
+        resetButtons();
+      } catch {
+        errEl.textContent = "Network error while authorizing. Please try again.";
+        resetButtons();
       }
     }
-    document.getElementById("allowBtn").addEventListener("click", () => decide(true));
-    document.getElementById("denyBtn").addEventListener("click", () => decide(false));
+    allowBtn.addEventListener("click", () => decide(true));
+    denyBtn.addEventListener("click", () => decide(false));
   </script>
 </body>
 </html>`;

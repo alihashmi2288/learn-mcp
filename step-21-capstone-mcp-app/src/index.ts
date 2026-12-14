@@ -34,7 +34,18 @@ function withCors(res: Response): Response {
   const headers = new Headers(res.headers);
   headers.set("Access-Control-Allow-Origin", "*");
   headers.set("Access-Control-Allow-Methods", "GET, POST, DELETE, OPTIONS");
-  headers.set("Access-Control-Allow-Headers", "Content-Type, Authorization, Accept, Mcp-Session-Id");
+  headers.set(
+    "Access-Control-Allow-Headers",
+    "Content-Type, Authorization, Accept, Mcp-Session-Id, MCP-Protocol-Version, Mcp-Method, Mcp-Name"
+  );
+  const existingExpose = headers.get("Access-Control-Expose-Headers");
+  if (existingExpose) {
+    if (!/mcp-session-id/i.test(existingExpose)) {
+      headers.set("Access-Control-Expose-Headers", `${existingExpose}, Mcp-Session-Id`);
+    }
+  } else {
+    headers.set("Access-Control-Expose-Headers", "WWW-Authenticate, Mcp-Session-Id");
+  }
   return new Response(res.body, { status: res.status, statusText: res.statusText, headers });
 }
 
@@ -816,7 +827,7 @@ async function handleProtectedMcp(
   request: Request,
   env: Env,
   ctx: ExecutionContext,
-  auth: AppAuth,
+  getAuth: () => AppAuth,
   origin: string
 ): Promise<Response> {
   const authHeader = request.headers.get("authorization") ?? "";
@@ -828,7 +839,7 @@ async function handleProtectedMcp(
 
   if (token.split(".").length === 3) {
     const protectedHandler = requireMcpAuth(
-      auth,
+      getAuth(),
       async (authedReq, claims) => {
         const userId = typeof claims.sub === "string" ? claims.sub : "";
         if (!userId) {
@@ -845,7 +856,10 @@ async function handleProtectedMcp(
           );
         }
         return withSpan("tool", "mcp.request", tenant, async () => {
-          const mcpHandler = createMcpHandler(() => buildServer(env, tenant), { route: "/mcp" });
+          const mcpHandler = createMcpHandler(() => buildServer(env, tenant), {
+            route: "/mcp",
+            allowedOriginHostnames: "*",
+          });
           return mcpHandler(authedReq, env, ctx);
         });
       },
@@ -890,63 +904,87 @@ async function handleProtectedMcp(
   }
 
   return withSpan("tool", "mcp.request", tenant, async () => {
-    const mcpHandler = createMcpHandler(() => buildServer(env, tenant), { route: "/mcp" });
+    const mcpHandler = createMcpHandler(() => buildServer(env, tenant), {
+      route: "/mcp",
+      allowedOriginHostnames: "*",
+    });
     return withCors(await mcpHandler(request, env, ctx));
   });
 }
 
-export default {
-  async fetch(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
-    if (request.method === "OPTIONS") {
-      return withCors(new Response(null, { status: 204 }));
-    }
+async function handleWorkerRequest(
+  request: Request,
+  env: Env,
+  ctx: ExecutionContext
+): Promise<Response> {
+  if (request.method === "OPTIONS") {
+    return withCors(new Response(null, { status: 204 }));
+  }
 
-    const url = new URL(request.url);
-    const origin = url.origin;
-    const auth = createAuth(env, origin);
+  const url = new URL(request.url);
+  const origin = url.origin;
 
-    if (url.pathname.startsWith("/.well-known/oauth-protected-resource")) {
-      return withCors(
-        Response.json({
-          resource: `${origin}/mcp`,
-          authorization_servers: [`${origin}/api/auth`],
-          bearer_methods_supported: ["header"],
-          scopes_supported: ["openid", "profile", "email", "offline_access"],
-        })
-      );
+  if (url.pathname.startsWith("/.well-known/oauth-protected-resource")) {
+    return withCors(
+      Response.json({
+        resource: `${origin}/mcp`,
+        authorization_servers: [`${origin}/api/auth`],
+        bearer_methods_supported: ["header"],
+        scopes_supported: ["openid", "profile", "email", "offline_access"],
+      })
+    );
+  }
+  if (
+    url.pathname === "/.well-known/oauth-authorization-server" ||
+    url.pathname === "/.well-known/oauth-authorization-server/api/auth"
+  ) {
+    return withCors(await oauthProviderAuthServerMetadata(createAuth(env, origin))(request));
+  }
+  if (
+    url.pathname === "/.well-known/openid-configuration" ||
+    url.pathname === "/.well-known/openid-configuration/api/auth"
+  ) {
+    return withCors(await oauthProviderOpenIdConfigMetadata(createAuth(env, origin))(request));
+  }
+  if (url.pathname === "/login") {
+    return new Response(renderLoginPage(url.search.slice(1)), {
+      headers: { "Content-Type": "text/html; charset=utf-8" },
+    });
+  }
+  if (url.pathname === "/consent") {
+    return new Response(renderConsentPage(url.search.slice(1)), {
+      headers: { "Content-Type": "text/html; charset=utf-8" },
+    });
+  }
+  if (url.pathname === "/accept-invite") {
+    return new Response(renderAcceptInvitePage(url.searchParams.get("id") ?? ""), {
+      headers: { "Content-Type": "text/html; charset=utf-8" },
+    });
+  }
+  if (url.pathname.startsWith("/api/auth")) {
+    const res = await createAuth(env, origin).handler(request);
+    if (
+      url.pathname.startsWith("/api/auth/oauth2/token") ||
+      url.pathname.startsWith("/api/auth/oauth2/register") ||
+      url.pathname.startsWith("/api/auth/oauth2/revoke") ||
+      url.pathname.startsWith("/api/auth/oauth2/introspect") ||
+      url.pathname.startsWith("/api/auth/oauth2/userinfo") ||
+      url.pathname.startsWith("/api/auth/jwks") ||
+      url.pathname.startsWith("/api/auth/.well-known/")
+    ) {
+      return withCors(res);
     }
-    if (url.pathname === "/.well-known/oauth-authorization-server") {
-      return oauthProviderAuthServerMetadata(auth)(request);
-    }
-    if (url.pathname === "/.well-known/openid-configuration") {
-      return oauthProviderOpenIdConfigMetadata(auth)(request);
-    }
-    if (url.pathname === "/login") {
-      return new Response(renderLoginPage(url.search.slice(1)), {
-        headers: { "Content-Type": "text/html; charset=utf-8" },
-      });
-    }
-    if (url.pathname === "/consent") {
-      return new Response(renderConsentPage(url.search.slice(1)), {
-        headers: { "Content-Type": "text/html; charset=utf-8" },
-      });
-    }
-    if (url.pathname === "/accept-invite") {
-      return new Response(renderAcceptInvitePage(url.searchParams.get("id") ?? ""), {
-        headers: { "Content-Type": "text/html; charset=utf-8" },
-      });
-    }
-    if (url.pathname.startsWith("/api/auth")) {
-      return withCors(await auth.handler(request));
-    }
-    if (url.pathname === "/health") {
-      return withCors(Response.json(buildHealthPayload("learn-mcp-step-21")));
-    }
+    return res;
+  }
+  if (url.pathname === "/health") {
+    return withCors(Response.json(buildHealthPayload("learn-mcp-step-21")));
+  }
 
-    if (url.pathname === "/mcp") {
-      return handleProtectedMcp(request, env, ctx, auth, origin);
-    }
+  if (url.pathname === "/mcp") {
+    return handleProtectedMcp(request, env, ctx, () => createAuth(env, origin), origin);
+  }
 
+  if (url.pathname === "/") {
     return withCors(
       Response.json({
         name: "Stockroom Inventory MCP App (Step 21 Capstone)",
@@ -954,5 +992,13 @@ export default {
         health: `${origin}/health`,
       })
     );
+  }
+
+  return withCors(new Response("Not Found", { status: 404 }));
+}
+
+export default {
+  async fetch(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
+    return handleWorkerRequest(request, env, ctx);
   },
 };

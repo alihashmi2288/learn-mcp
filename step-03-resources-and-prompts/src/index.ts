@@ -304,6 +304,7 @@ function buildServer(): McpServer {
 
 const mcpHandler = createMcpHandler(() => buildServer(), {
   route: "/mcp",
+  allowedOriginHostnames: "*",
 });
 
 export default {
