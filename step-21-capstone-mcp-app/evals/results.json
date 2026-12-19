@@ -1,0 +1,269 @@
+{
+  "timestamp": "2026-12-19T04:46:52.008Z",
+  "provider": "gemini",
+  "model": "gemini-3.5-flash-lite",
+  "mcpUrl": "https://learn-mcp-step-21.hashmi-ali2288.workers.dev/mcp",
+  "disclosure": "Honest substitute run: Gemini API was used instead of the paid Claude API MCP connector because an ANTHROPIC_API_KEY was not available. Tool schemas and Part 2 tool calls were executed live against the deployed Worker.",
+  "part1": {
+    "passed": 29,
+    "total": 30,
+    "rows": [
+      {
+        "id": "I01",
+        "expected": "get_inventory_kpis",
+        "actual": "get_inventory_kpis",
+        "argsOk": true,
+        "ok": true
+      },
+      {
+        "id": "I02",
+        "expected": "get_inventory_kpis",
+        "actual": "get_inventory_kpis",
+        "argsOk": true,
+        "ok": true
+      },
+      {
+        "id": "I03",
+        "expected": "list_inventory",
+        "actual": "list_inventory",
+        "argsOk": true,
+        "ok": true
+      },
+      {
+        "id": "I04",
+        "expected": "list_inventory",
+        "actual": "list_inventory",
+        "argsOk": true,
+        "ok": true
+      },
+      {
+        "id": "I05",
+        "expected": "list_inventory",
+        "actual": "list_inventory",
+        "argsOk": true,
+        "ok": true
+      },
+      {
+        "id": "I06",
+        "expected": "record_stock_movement",
+        "actual": "record_stock_movement",
+        "argsOk": true,
+        "ok": true
+      },
+      {
+        "id": "I07",
+        "expected": "record_stock_movement",
+        "actual": "record_stock_movement",
+        "argsOk": true,
+        "ok": true
+      },
+      {
+        "id": "I08",
+        "expected": "list_suppliers",
+        "actual": "list_suppliers",
+        "argsOk": true,
+        "ok": true
+      },
+      {
+        "id": "I09",
+        "expected": "open_reorder_form",
+        "actual": "open_reorder_form",
+        "argsOk": true,
+        "ok": true
+      },
+      {
+        "id": "I10",
+        "expected": "create_purchase_order",
+        "actual": "create_purchase_order",
+        "argsOk": true,
+        "ok": true
+      },
+      {
+        "id": "I11",
+        "expected": "list_purchase_orders",
+        "actual": "list_purchase_orders",
+        "argsOk": true,
+        "ok": true
+      },
+      {
+        "id": "I12",
+        "expected": "list_purchase_orders",
+        "actual": "list_purchase_orders",
+        "argsOk": true,
+        "ok": true
+      },
+      {
+        "id": "I13",
+        "expected": "approve_purchase_order",
+        "actual": "approve_purchase_order",
+        "argsOk": true,
+        "ok": true
+      },
+      {
+        "id": "I14",
+        "expected": "receive_purchase_order",
+        "actual": "receive_purchase_order",
+        "argsOk": true,
+        "ok": true
+      },
+      {
+        "id": "I15",
+        "expected": "cancel_purchase_order",
+        "actual": "cancel_purchase_order",
+        "argsOk": true,
+        "ok": true
+      },
+      {
+        "id": "I16",
+        "expected": "add_to_po_draft",
+        "actual": "add_to_po_draft",
+        "argsOk": true,
+        "ok": true
+      },
+      {
+        "id": "I17",
+        "expected": "add_to_po_draft",
+        "actual": "add_to_po_draft",
+        "argsOk": true,
+        "ok": true
+      },
+      {
+        "id": "I18",
+        "expected": "view_po_draft",
+        "actual": "view_po_draft",
+        "argsOk": true,
+        "ok": true
+      },
+      {
+        "id": "I19",
+        "expected": "clear_po_draft",
+        "actual": "clear_po_draft",
+        "argsOk": true,
+        "ok": true
+      },
+      {
+        "id": "I20",
+        "expected": "get_reorder_playbook",
+        "actual": "get_reorder_playbook",
+        "argsOk": true,
+        "ok": true
+      },
+      {
+        "id": "I21",
+        "expected": "get_inventory_kpis",
+        "actual": "get_inventory_kpis",
+        "argsOk": true,
+        "ok": true
+      },
+      {
+        "id": "I22",
+        "expected": "list_inventory",
+        "actual": "list_inventory",
+        "argsOk": false,
+        "ok": false
+      },
+      {
+        "id": "I23",
+        "expected": "create_purchase_order",
+        "actual": "create_purchase_order",
+        "argsOk": true,
+        "ok": true
+      },
+      {
+        "id": "I24",
+        "expected": "list_purchase_orders",
+        "actual": "list_purchase_orders",
+        "argsOk": true,
+        "ok": true
+      },
+      {
+        "id": "I25",
+        "expected": "open_reorder_form",
+        "actual": "open_reorder_form",
+        "argsOk": true,
+        "ok": true
+      },
+      {
+        "id": "I26",
+        "expected": "list_inventory",
+        "actual": "list_inventory",
+        "argsOk": true,
+        "ok": true
+      },
+      {
+        "id": "I27",
+        "expected": "list_suppliers",
+        "actual": "list_suppliers",
+        "argsOk": true,
+        "ok": true
+      },
+      {
+        "id": "I28",
+        "expected": "record_stock_movement",
+        "actual": "record_stock_movement",
+        "argsOk": true,
+        "ok": true
+      },
+      {
+        "id": "I29",
+        "expected": "list_purchase_orders",
+        "actual": "list_purchase_orders",
+        "argsOk": true,
+        "ok": true
+      },
+      {
+        "id": "I30",
+        "expected": "get_inventory_kpis",
+        "actual": "get_inventory_kpis",
+        "argsOk": true,
+        "ok": true
+      }
+    ]
+  },
+  "part2": {
+    "passed": 5,
+    "total": 5,
+    "rows": [
+      {
+        "id": "I01",
+        "expected": "get_inventory_kpis",
+        "actual": "get_inventory_kpis",
+        "argsOk": true,
+        "execOk": true,
+        "ok": true
+      },
+      {
+        "id": "I02",
+        "expected": "get_inventory_kpis",
+        "actual": "get_inventory_kpis",
+        "argsOk": true,
+        "execOk": true,
+        "ok": true
+      },
+      {
+        "id": "I03",
+        "expected": "list_inventory",
+        "actual": "list_inventory",
+        "argsOk": true,
+        "execOk": true,
+        "ok": true
+      },
+      {
+        "id": "I04",
+        "expected": "list_inventory",
+        "actual": "list_inventory",
+        "argsOk": true,
+        "execOk": true,
+        "ok": true
+      },
+      {
+        "id": "I05",
+        "expected": "list_inventory",
+        "actual": "list_inventory",
+        "argsOk": true,
+        "execOk": true,
+        "ok": true
+      }
+    ]
+  }
+}

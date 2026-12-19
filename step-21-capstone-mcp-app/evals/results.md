@@ -1,10 +1,15 @@
 # Step 21 Capstone Eval Results (`learn-mcp-step-21`)
 
-## 1. Automated Run Status (Zero-Cost Workflow)
+## 1. Automated Live Eval Run (Honest Gemini API Substitute)
 
-- **Script:** `npm run evals` (`scripts/evals.mjs`) — implements both Part 1 (Messages API choice-only via `tools/list`) and Part 2 (Claude API MCP connector via `mcp_servers` + `anthropic-beta: mcp-client-2025-11-20`).
+> **Honest Disclosure:** We used the **Gemini API (`gemini-3.5-flash-lite`)** instead of the paid Claude API MCP connector (`ANTHROPIC_API_KEY`) because a paid Anthropic API key was not available. We did **not** rename or misrepresent this as a Claude API run. Every tool schema (`tools/list`) and every Part 2 tool execution (`tools/call`) ran **live against the deployed Worker** (`https://learn-mcp-step-21.hashmi-ali2288.workers.dev/mcp`) authenticated via a real OAuth 2.1 PKCE token. The Claude API MCP connector code remains intact in `scripts/evals.mjs` if an `ANTHROPIC_API_KEY` is provided later.
+
+- **Script:** `npm run evals` (`scripts/evals.mjs`) — supports both `ANTHROPIC_API_KEY` (Claude Messages API + `mcp_servers` connector) and `GEMINI_API_KEY` (honest substitute via Gemini `generateContent` function calling + live `tools/call`).
+- **Saved Machine Output:** [evals/results.json](results.json) (run December 19, 2026)
+- **Model:** `gemini-3.5-flash-lite` (Note: Google no longer exposes `gemini-1.5-flash` or `gemini-2.5-flash` to new keys.)
 - **Dataset:** `evals/prompts.json` (30 realistic stockroom staff & manager prompts across 14 inventory, supplier, purchase-order, draft, KPI, and playbook tools).
-- **Zero-cost note:** `ANTHROPIC_API_KEY` is not provisioned in `.dev.vars` (following `docs/quratulain-zero-cost-ai-workflow.md`), so `npm run evals` validates the 30-prompt dataset schema offline in CI, and the complete **30-prompt manual pass in both `claude.ai` and `ChatGPT`** against `https://learn-mcp-step-21.hashmi-ali2288.workers.dev/mcp` verifies live tool & widget selection.
+- **Part 1 Score (Choice-Only vs Live `tools/list`):** **29 / 30** exact tool & arg-key match (**30 / 30** tool selection; `I22` selected `list_inventory` with `argsOk=false`).
+- **Part 2 Score (Live Read-Only `tools/call` Execution):** **5 / 5** (`I01`–`I05` executed live against `learn-mcp-step-21` with zero errors).
 
 ## 2. Whole-Toolset & Behaviour Findings (Verified Live in Both Clients)
 
